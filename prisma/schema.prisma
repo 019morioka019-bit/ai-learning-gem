@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// 1. users: 識別のみ
+model User {
+  id         String    @id @default(cuid())
+  created_at DateTime  @default(now())
+  sessions   Session[]
+  tasks      Task[]
+
+  @@map("users")
+}
+
+// 2. sessions: 1業務 = 1session
+model Session {
+  id         String   @id @default(cuid())
+  user_id    String
+  user       User     @relation(fields: [user_id], references: [id])
+  created_at DateTime @default(now())
+  tasks      Task[]
+
+  @@map("sessions")
+}
+
+// 3. tasks: 業務入力（INSERT 1回のみ、UPDATE禁止）
+model Task {
+  id               String            @id @default(cuid())
+  session_id       String
+  session          Session           @relation(fields: [session_id], references: [id])
+  user_id          String
+  user             User              @relation(fields: [user_id], references: [id])
+  raw_input        String            // ユーザー入力（原文）
+  job_category     String?           // Step1確定
+  deliverable_type String?           // Step1確定
+  analysis         Analysis?
+  diagnosis        Diagnosis?
+  artifact         Artifact?
+  roadmap_progress RoadmapProgress?
+  created_at       DateTime          @default(now())
+
+  @@map("tasks")
+}
+
+// 4. analyses: Step1 解析（task_id UNIQUE）
+model Analysis {
+  id               String   @id @default(cuid())
+  task_id          String   @unique
+  task             Task     @relation(fields: [task_id], references: [id])
+  analysis_summary String   // 100文字以内
+  job_category     String
+  deliverable_type String
+  created_at       DateTime @default(now())
+
+  @@map("analyses")
+}
+
+// 5. diagnoses: Step2 診断（task_id UNIQUE）
+model Diagnosis {
+  id             String                   @id @default(cuid())
+  task_id        String                   @unique
+  task           Task                     @relation(fields: [task_id], references: [id])
+  root_cause     String
+  improvement_1  String
+  improvement_2  String
+  improvement_3  String
+  knowledge_refs DiagnosisKnowledgeRef[]
+  created_at     DateTime                 @default(now())
+
+  @@map("diagnoses")
+}
+
+// 6. diagnosis_knowledge_refs: 中間テーブル（最大3件）
+model DiagnosisKnowledgeRef {
+  diagnosis_id     String
+  diagnosis        Diagnosis    @relation(fields: [diagnosis_id], references: [id])
+  knowledge_ref_id String
+  knowledge_ref    KnowledgeRef @relation(fields: [knowledge_ref_id], references: [id])
+
+  @@id([diagnosis_id, knowledge_ref_id])
+  @@map("diagnosis_knowledge_refs")
+}
+
+// 7. artifacts: Step3 成果物（task_id UNIQUE）
+model Artifact {
+  id                String   @id @default(cuid())
+  task_id           String   @unique
+  task              Task     @relation(fields: [task_id], references: [id])
+  title             String
+  body              String
+  usage_condition_1 String
+  usage_condition_2 String
+  usage_condition_3 String
+  created_at        DateTime @default(now())
+
+  @@map("artifacts")
+}
+
+// 8. roadmap_progress: 現在地ラベル反映（唯一の UPDATE 対象）
+model RoadmapProgress {
+  task_id       String   @id
+  task          Task     @relation(fields: [task_id], references: [id])
+  current_phase String   // 利用 / 活用 / 生活 / 深耕 / 展開
+  updated_at    DateTime @updatedAt
+
+  @@map("roadmap_progress")
+}
+
+// 9. knowledge_refs: 静的ナレッジ
+model KnowledgeRef {
+  id               String                  @id @default(cuid())
+  job_category     String
+  deliverable_type String
+  phase            String
+  priority         Int
+  content          String
+  diagnoses        DiagnosisKnowledgeRef[]
+
+  @@map("knowledge_refs")
+}

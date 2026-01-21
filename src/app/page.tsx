@@ -1,65 +1,267 @@
-import Image from "next/image";
+'use client';
+
+import { useState } from 'react';
+import { Phase } from '@/constants/phaseDefinitions';
+
+export const dynamic = 'force-dynamic';
 
 export default function Home() {
+  const [phase, setPhase] = useState<Phase>('INITIAL');
+  const [taskId, setTaskId] = useState<string | null>(null);
+  const [input, setInput] = useState('');
+  const [result, setResult] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+  const [showLoading, setShowLoading] = useState(false);
+
+  const handleStart = async () => {
+    if (!input.trim() || loading) return;
+    setLoading(true);
+    const timer = setTimeout(() => setShowLoading(true), 300);
+    try {
+      const response = await fetch('/api/analysis', {
+        method: 'POST',
+        body: JSON.stringify({ rawInput: input, taskId: self.crypto.randomUUID() }),
+      });
+      const res = await response.json();
+      setTaskId(res.taskId);
+      setResult(res);
+      setPhase('ANALYZED');
+    } catch (e) {
+      console.error(e);
+    } finally {
+      clearTimeout(timer);
+      setLoading(false);
+      setShowLoading(false);
+    }
+  };
+
+  const handleDiagnose = async () => {
+    if (loading) return;
+    setLoading(true);
+    const timer = setTimeout(() => setShowLoading(true), 300);
+    try {
+      const response = await fetch('/api/diagnosis', {
+        method: 'POST',
+        body: JSON.stringify({ taskId }),
+      });
+      const res = await response.json();
+      setResult(res);
+      setPhase('DIAGNOSED');
+    } catch (e) {
+      console.error(e);
+    } finally {
+      clearTimeout(timer);
+      setLoading(false);
+      setShowLoading(false);
+    }
+  };
+
+  const handleFinalize = async () => {
+    if (loading) return;
+    setLoading(true);
+    const timer = setTimeout(() => setShowLoading(true), 300);
+    try {
+      const response = await fetch('/api/artifact', {
+        method: 'POST',
+        body: JSON.stringify({ taskId }),
+      });
+      const res = await response.json();
+      setResult(res);
+      setPhase('COMPLETED');
+    } catch (e) {
+      console.error(e);
+    } finally {
+      clearTimeout(timer);
+      setLoading(false);
+      setShowLoading(false);
+    }
+  };
+
+  const LoadingOverlay = () => (
+    <div className="flex flex-col items-center justify-center p-20">
+      <p className="text-sm font-medium text-gray-400 animate-pulse">処理を実行しています</p>
+    </div>
+  );
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="w-full">
+      {showLoading ? (
+        <LoadingOverlay />
+      ) : (
+        <div key={phase} className="page-enter page-enter-active">
+          {/* SCREEN 1: 業務入力 */}
+          {phase === 'INITIAL' && (
+            <div className="space-y-12">
+              <h1 className="text-[32px] font-semibold tracking-tight text-center">
+                あなたの業務を入力してください
+              </h1>
+              <div className="space-y-6">
+                <textarea
+                  className="gem-input h-64 text-lg p-6 bg-[#F2F2F7]"
+                  maxLength={500}
+                  placeholder="例：&#10;・新規クライアントへの提案資料作成&#10;・構成の自動生成をしたい&#10;・要点がぼやけてしまうのが悩み"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                />
+                <div className="text-[15px] text-[#666666] space-y-2 px-1">
+                  <p>・今やっている業務</p>
+                  <p>・作りたい成果物</p>
+                  <p>・困っている点</p>
+                  <p className="pt-4 text-[13px] opacity-60">最大500文字 / 箇条書き可</p>
+                </div>
+              </div>
+              <div className="pt-6">
+                <button
+                  className="gem-button w-full py-4 text-lg"
+                  disabled={!input.trim()}
+                  onClick={handleStart}
+                >
+                  解析する
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 2: 解析結果 */}
+          {phase === 'ANALYZED' && (
+            <div className="space-y-16">
+              <div className="text-center space-y-2">
+                <h2 className="text-[28px] font-semibold tracking-tight">解析が完了しました</h2>
+                <p className="text-[#007AFF] text-[13px] font-semibold uppercase tracking-wider">Step 01: Analysis</p>
+              </div>
+
+              <div className="space-y-12 py-4">
+                <div className="space-y-3">
+                  <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest">業務要約</p>
+                  <p className="text-2xl leading-relaxed font-medium">
+                    {result?.summary}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-8 pt-8 border-t border-[#F2F2F7]">
+                  <div className="space-y-2">
+                    <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest">カテゴリ</p>
+                    <p className="text-lg font-semibold">{result?.jobCategory}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest">成果物タイプ</p>
+                    <p className="text-lg font-semibold">{result?.deliverableType}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-8">
+                <button className="gem-button w-full py-4 text-lg" onClick={handleDiagnose}>
+                  次へ進む
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 3: 診断結果 */}
+          {phase === 'DIAGNOSED' && (
+            <div className="space-y-16">
+              <div className="text-center space-y-2">
+                <h2 className="text-[28px] font-semibold tracking-tight">改善ポイントを特定しました</h2>
+                <p className="text-[#FF3B30] text-[13px] font-semibold uppercase tracking-wider">Step 02: Diagnosis</p>
+              </div>
+
+              <div className="space-y-12 py-4">
+                <div className="space-y-3">
+                  <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest">主原因</p>
+                  <p className="text-2xl leading-relaxed font-medium">
+                    {result?.rootCause}
+                  </p>
+                </div>
+
+                <div className="space-y-6 pt-8 border-t border-[#F2F2F7]">
+                  <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest">改善ポイント</p>
+                  <ul className="space-y-4">
+                    {result?.improvements?.map((imp: string, i: number) => (
+                      <li key={i} className="flex gap-4 text-xl">
+                        <span className="text-[#FF3B30] font-semibold">{i + 1}</span>
+                        {imp}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="pt-8 border-t border-[#F2F2F7] flex items-center justify-between">
+                  <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest">参照知識</p>
+                  <div className="flex gap-2">
+                    {result?.refIds?.map((id: string) => (
+                      <span key={id} className="text-[13px] font-medium text-[#666666] bg-[#F2F2F7] px-3 py-1 rounded-full">
+                        {id}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-8">
+                <button className="gem-button w-full py-4 text-lg" onClick={handleFinalize}>
+                  成果物を作成する
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 4: 成果物 */}
+          {phase === 'COMPLETED' && (
+            <div className="space-y-16 w-full">
+              <div className="text-center space-y-2">
+                <h2 className="text-[28px] font-semibold tracking-tight">最終成果物が完成しました</h2>
+                <p className="text-[#34C759] text-[13px] font-semibold uppercase tracking-wider">Step 03: Artifact</p>
+              </div>
+
+              <div className="space-y-12">
+                <div className="space-y-4">
+                  <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest">成果物タイトル</p>
+                  <h3 className="text-3xl font-bold border-b-2 border-black pb-4">{result?.artifact_title}</h3>
+                </div>
+
+                <div className="space-y-4">
+                  <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest">コンテンツ</p>
+                  <div className="text-[19px] leading-[1.6] whitespace-pre-wrap">
+                    {result?.artifact_body}
+                  </div>
+                </div>
+
+                <div className="pt-12 border-t border-[#F2F2F7]">
+                  <p className="text-[13px] text-[#666666] font-medium uppercase tracking-widest mb-6">利用前提</p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {result?.usage_conditions?.map((cond: string, i: number) => (
+                      <div key={i} className="p-4 bg-[#F2F2F7] rounded-xl text-[14px] text-gray-600 text-center">
+                        {cond}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-16 items-center pt-8">
+                <button
+                  className="gem-button w-full py-5 text-xl"
+                  onClick={() => {
+                    navigator.clipboard.writeText(result?.artifact_body);
+                    alert('成果物をコピーしました');
+                  }}
+                >
+                  コピーする
+                </button>
+
+                <div className="space-y-3 text-center w-full">
+                  <p className="text-[#34C759] font-semibold flex items-center justify-center gap-2">
+                    <span className="w-2 h-2 bg-[#34C759] rounded-full"></span>
+                    完了しました
+                  </p>
+                  <p className="text-[#666666] text-[15px]">成果物はそのまま業務に使用できます</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      )}
     </div>
   );
 }

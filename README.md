@@ -1,36 +1,27 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Learning GEM
 
-## Getting Started
+AIを「使える人」から、AI活用を「業務として説明・再現・展開できる人」へ。
 
-First, run the development server:
+## 行動制約（絶対ルール）
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+本プロジェクトは以下の制約を厳守して構築されます。
+これらは Antigravity Agent の行動指針であり、逸脱は許されません。
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **チャットUIの禁止**: 自由な対話を許さず、構造化された入力のみを受け付ける。
+2. **再質問の禁止**: 「AIに聞き直す」というUXを排除する。
+3. **説明責任の優先**: 「AIが言ったから」ではなく、業務要件に基づく判断基準を提示する。
+4. **API制限**: 1業務あたり最大3コール（解析・診断・整理）。
+5. **判断の固定化**:
+   - `config/guardrails.ts` によるハードリミット。
+   - `constants/phaseDefinitions.ts` による進行管理。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 技術構成
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Framework**: Next.js 15 (App Router)
+- **AI**: Google Gemini API
+- **DB**: SQLite (Prisma)
+- **Style**: Dark Mode Minimalist (Vanilla CSS + Tailwind)
 
-## Learn More
+## 開発状況
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+詳細は `task.md` を参照してください。
