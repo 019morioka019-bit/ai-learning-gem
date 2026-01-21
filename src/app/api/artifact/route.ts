@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { runGemini, buildStep3Prompt } from '@/lib/gemini';
+import { step3Finalize } from '@/lib/gemini';
 
 function parseBracketedOutput(text: string, keys: string[]) {
     const result: Record<string, string> = {};
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
         const diagnosisContext = `業務要約：\n${task.analysis.analysis_summary}\n\n主原因：\n${diag.root_cause}\n\n改善ポイント：\n1. ${diag.improvement_1}\n2. ${diag.improvement_2}\n3. ${diag.improvement_3}`;
 
         // Gemini Step3 プロンプト実行
-        const rawOutput = await runGemini(buildStep3Prompt(diagnosisContext));
+        const rawOutput = await step3Finalize(diagnosisContext);
 
         const parsed = parseBracketedOutput(rawOutput, ['成果物タイトル', '成果物', '利用前提']);
         const conds = parsed['利用前提']?.split('\n').map(l => l.replace(/^-\s*/, '').trim()).filter(Boolean) || [];

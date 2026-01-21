@@ -1,7 +1,7 @@
 'use server';
 
 import { prisma } from '@/lib/prisma';
-import { step1Analyze, step2Diagnose, runGemini, buildStep3Prompt } from '@/lib/gemini';
+import { step1Analyze, step2Diagnose, step3Finalize } from '@/lib/gemini';
 import { Phase } from '@/constants/phaseDefinitions';
 
 function parseBracketedOutput(text: string, keys: string[]) {
@@ -84,10 +84,7 @@ export async function processTaskStep(
         });
 
         const rawOutput = await step2Diagnose(
-            task.analysis.analysis_summary,
-            task.analysis.job_category,
-            task.analysis.deliverable_type,
-            knowledgeRefs.map(r => `${r.id}: ${r.content}`)
+            `業務要約：${task.analysis.analysis_summary}\nカテゴリ：${task.analysis.job_category}\n成果物：${task.analysis.deliverable_type}\n参照知識：${knowledgeRefs.map(r => r.content).join(', ')}`
         );
 
         const parsed = parseBracketedOutput(rawOutput, ['主原因', '改善ポイント', '参照知識']);
@@ -144,7 +141,7 @@ export async function processTaskStep(
 
         const diag = task.diagnosis;
         const diagnosisContext = `業務要約：\n${task.analysis.analysis_summary}\n\n主原因：\n${diag.root_cause}\n\n改善ポイント：\n1. ${diag.improvement_1}\n2. ${diag.improvement_2}\n3. ${diag.improvement_3}`;
-        const rawOutput = await runGemini(buildStep3Prompt(diagnosisContext));
+        const rawOutput = await step3Finalize(diagnosisContext);
 
         const parsed = parseBracketedOutput(rawOutput, ['成果物タイトル', '成果物', '利用前提']);
         const conds = parsed['利用前提']?.split('\n').map(l => l.replace(/^-\s*/, '').trim()).filter(Boolean) || [];

@@ -56,12 +56,7 @@ export async function POST(req: Request) {
 
         // 4. プロンプト生成と実行
         const result = await step2Diagnose(
-            {
-                analysis_summary: analysis.analysis_summary,
-                job_category: analysis.job_category,
-                deliverable_type: analysis.deliverable_type
-            },
-            refs.map(r => ({ id: r.id, content: r.content || "" }))
+            `業務要約：${analysis.analysis_summary}\nカテゴリ：${analysis.job_category}\n成果物：${analysis.deliverable_type}\n参照知識：${refs.map(r => r.content || "").join(', ')}`
         );
 
         // 5. 結果パース
